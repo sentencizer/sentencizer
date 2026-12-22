@@ -56,3 +56,20 @@ func TestSplitLongQuotesPreservesShortQuotes(t *testing.T) {
 		t.Fatalf("unexpected sentences: %q", got)
 	}
 }
+
+func TestSplitLongSingleQuotes(t *testing.T) {
+	for _, quote := range []string{"'We started. We finished.'", "‘We started. We finished.’"} {
+		text := "She said " + quote + " and left."
+		for _, limit := range []int{0, len(quote), len(quote) - 1} {
+			got := sentencizer.NewSegmenter("en", sentencizer.SplitLongQuotes(limit)).Segment(text)
+			want := []string{text}
+			if limit == len(quote)-1 {
+				want = strings.SplitN(text, ". ", 2)
+				want[0] += "."
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("limit %d got %q, want %q", limit, got, want)
+			}
+		}
+	}
+}

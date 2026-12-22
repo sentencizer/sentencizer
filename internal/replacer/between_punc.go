@@ -47,24 +47,32 @@ func NewBetweenPunctuation(pr Punctuation) BetweenPunctuation {
 }
 
 func (b BetweenPunctuation) Replace(text string, maxQuoteBytes int) string {
-	text = b.punctuationBetweenSingleQuotes(text)
-	protect := b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone)
-	replaceQuote := func(match string) string {
-		if maxQuoteBytes <= 0 || len(match) <= maxQuoteBytes {
-			return protect(match)
-		}
-		// Keep punctuation next to the closing quote attached to it.
-		body := strings.TrimRight(match, ".!?。．！？\"”")
-		return body + protect(match[len(body):])
-	}
-	text = betweenQuoteSlantedRegex.ReplaceAllStringFunc(text, replaceQuote)
-	text = betweenDoubleQuotesRegex.ReplaceAllStringFunc(text, replaceQuote)
+	protect := b.quoteReplacer(processor.PunctuationMatchTypeNone, maxQuoteBytes)
+	text = b.punctuationBetweenSingleQuotes(text, maxQuoteBytes)
+	text = betweenQuoteSlantedRegex.ReplaceAllStringFunc(text, protect)
+	text = betweenDoubleQuotesRegex.ReplaceAllStringFunc(text, protect)
 	text = b.punctuationBetweenSquareBrackets(text)
 	text = b.punctuationBetweenParens(text)
 	text = b.punctuationBetweenQuoteArrow(text)
 	text = b.punctuationBetweenEmDashes(text)
-	text = b.punctuationBetweenSingleQuoteSlanted(text)
+	text = betweenSingleQuoteSlantedRegex.ReplaceAllStringFunc(text, protect)
 	return text
+}
+
+func (b BetweenPunctuation) quoteReplacer(kind processor.PunctuationMatchType, maxBytes int) func(string) string {
+	protect := b.punctuationReplacer.ReplaceFunc(kind)
+	if maxBytes <= 0 {
+		return protect
+	}
+	return func(match string) string {
+		// The single-quote patterns also match the preceding whitespace.
+		if len(strings.TrimLeft(match, whiteSpace)) <= maxBytes {
+			return protect(match)
+		}
+		// Keep punctuation next to the closing quote attached to it.
+		body := strings.TrimRight(match, ".!?。．！？\"”'’")
+		return body + protect(match[len(body):])
+	}
 }
 
 func (b BetweenPunctuation) punctuationBetweenEmDashes(text string) string {
@@ -87,16 +95,11 @@ func (b BetweenPunctuation) punctuationBetweenSquareBrackets(text string) string
 		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
 }
 
-func (b BetweenPunctuation) punctuationBetweenSingleQuoteSlanted(text string) string {
-	return betweenSingleQuoteSlantedRegex.ReplaceAllStringFunc(
-		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
-}
-
-func (b BetweenPunctuation) punctuationBetweenSingleQuotes(text string) string {
+func (b BetweenPunctuation) punctuationBetweenSingleQuotes(text string, maxQuoteBytes int) string {
 	if wordWithLeadingApostropheRegex.MatchString(text) && !singleQuoteSpaceRegex.MatchString(text) {
 		return text
 	}
-	replacePunctuation := b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeSingle)
+	replacePunctuation := b.quoteReplacer(processor.PunctuationMatchTypeSingle, maxQuoteBytes)
 	return betweenSingleQuotesRegex.ReplaceAllStringFunc(
 		text, func(match string) string {
 			// A decade apostrophe is not an opening quotation mark. Treating it as

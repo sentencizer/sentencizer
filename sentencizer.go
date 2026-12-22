@@ -27,10 +27,10 @@ func Clean() Option {
 	}
 }
 
-// SplitLongQuotes allows sentence breaks inside straight and curly double
-// quotations longer than maxBytes. The limit includes the delimiters and
-// is measured after preprocessing. A nonpositive limit keeps the default
-// behavior of protecting all punctuation inside double quotations.
+// SplitLongQuotes allows sentence breaks inside straight and curly
+// single and double quotations longer than maxBytes. The limit includes the delimiters
+// and is measured after preprocessing. A nonpositive limit keeps the
+// default behavior of protecting punctuation inside quotations.
 func SplitLongQuotes(maxBytes int) Option {
 	return func(params *segmenter.Params) {
 		params.MaxQuoteBytes = maxBytes
