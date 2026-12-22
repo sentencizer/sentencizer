@@ -28,12 +28,12 @@ type betweenPunctuationReplacerJapanese struct {
 	betweenPunctuation  replacer.BetweenPunctuation
 }
 
-func (b *betweenPunctuationReplacerJapanese) Replace(text string) string {
+func (b *betweenPunctuationReplacerJapanese) Replace(text string, maxQuoteBytes int) string {
 	text = betweenParensJaRegex.ReplaceAllStringFunc(
 		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
 	text = betweenQuoteJaRegex.ReplaceAllStringFunc(
 		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
-	text = b.betweenPunctuation.Replace(text)
+	text = b.betweenPunctuation.Replace(text, maxQuoteBytes)
 	return text
 }
 

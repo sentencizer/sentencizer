@@ -79,9 +79,10 @@ func (sg *Segmenter) sentencesWithCharSpans(sentences []string, original string)
 }
 
 type Params struct {
-	Config    *processor.Config
-	Processor Processor
-	Cleaner   Cleaner
+	MaxQuoteBytes int
+	Config        *processor.Config
+	Processor     Processor
+	Cleaner       Cleaner
 }
 
 func NewSegmenter(params *Params) *Segmenter {

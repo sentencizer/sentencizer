@@ -28,12 +28,12 @@ type betweenPunctuationReplacerChinese struct {
 	betweenPunctuation  replacer.BetweenPunctuation
 }
 
-func (b *betweenPunctuationReplacerChinese) Replace(text string) string {
+func (b *betweenPunctuationReplacerChinese) Replace(text string, maxQuoteBytes int) string {
 	text = betweenDoubleAngledQuotationMarksZhRegex.ReplaceAllStringFunc(
 		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
 	text = punctuationBetweenLBracketsRegex.ReplaceAllStringFunc(
 		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
-	text = b.betweenPunctuation.Replace(text)
+	text = b.betweenPunctuation.Replace(text, maxQuoteBytes)
 	return text
 }
 

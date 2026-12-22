@@ -2,6 +2,7 @@ package replacer
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/sentencizer/sentencizer/internal/processor"
 )
@@ -45,21 +46,25 @@ func NewBetweenPunctuation(pr Punctuation) BetweenPunctuation {
 	}
 }
 
-func (b BetweenPunctuation) Replace(text string) string {
+func (b BetweenPunctuation) Replace(text string, maxQuoteBytes int) string {
 	text = b.punctuationBetweenSingleQuotes(text)
-	text = b.punctuationBetweenQuoteSlanted(text)
-	text = b.punctuationBetweenDoubleQuotes(text)
+	protect := b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone)
+	replaceQuote := func(match string) string {
+		if maxQuoteBytes <= 0 || len(match) <= maxQuoteBytes {
+			return protect(match)
+		}
+		// Keep punctuation next to the closing quote attached to it.
+		body := strings.TrimRight(match, ".!?。．！？\"”")
+		return body + protect(match[len(body):])
+	}
+	text = betweenQuoteSlantedRegex.ReplaceAllStringFunc(text, replaceQuote)
+	text = betweenDoubleQuotesRegex.ReplaceAllStringFunc(text, replaceQuote)
 	text = b.punctuationBetweenSquareBrackets(text)
 	text = b.punctuationBetweenParens(text)
 	text = b.punctuationBetweenQuoteArrow(text)
 	text = b.punctuationBetweenEmDashes(text)
 	text = b.punctuationBetweenSingleQuoteSlanted(text)
 	return text
-}
-
-func (b BetweenPunctuation) punctuationBetweenQuoteSlanted(text string) string {
-	return betweenQuoteSlantedRegex.ReplaceAllStringFunc(
-		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
 }
 
 func (b BetweenPunctuation) punctuationBetweenEmDashes(text string) string {
@@ -79,11 +84,6 @@ func (b BetweenPunctuation) punctuationBetweenParens(text string) string {
 
 func (b BetweenPunctuation) punctuationBetweenSquareBrackets(text string) string {
 	return betweenSquareBracketsRegex.ReplaceAllStringFunc(
-		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
-}
-
-func (b BetweenPunctuation) punctuationBetweenDoubleQuotes(text string) string {
-	return betweenDoubleQuotesRegex.ReplaceAllStringFunc(
 		text, b.punctuationReplacer.ReplaceFunc(processor.PunctuationMatchTypeNone))
 }
 

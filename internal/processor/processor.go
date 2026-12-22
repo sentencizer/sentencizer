@@ -19,10 +19,11 @@ type PunctuationReplacer interface {
 }
 
 type BetweenPunctuationReplacer interface {
-	Replace(text string) string
+	Replace(text string, maxQuoteBytes int) string
 }
 
 type Processor struct {
+	maxQuoteBytes              int
 	cfg                        *Config
 	listItemReplacer           ListItemReplacer
 	abbrReplacer               AbbreviationReplacer
@@ -140,7 +141,7 @@ func (p *Processor) checkForPunctuation(text string) []string {
 func (p *Processor) processText(text string) []string {
 	text = p.checkPunctuationAtEnd(text)
 	text = p.replaceExclamationWords(text)
-	text = p.betweenPunctuationReplacer.Replace(text)
+	text = p.betweenPunctuationReplacer.Replace(text, p.maxQuoteBytes)
 	// handle text having only double punctuations
 	if !p.cfg.DoublePunctuationRules.DoublePunctuationRegex.MatchString(text) {
 		text = p.cfg.DoublePunctuationRules.All.Apply(text)
@@ -242,6 +243,7 @@ func (p *Processor) replaceNumbers(text string) string {
 }
 
 type Params struct {
+	MaxQuoteBytes              int
 	Lang                       *Config
 	ListItemReplacer           ListItemReplacer
 	AbbrReplacer               AbbreviationReplacer
@@ -251,6 +253,7 @@ type Params struct {
 
 func NewProcessor(params Params) *Processor {
 	return &Processor{
+		maxQuoteBytes:              params.MaxQuoteBytes,
 		cfg:                        params.Lang,
 		listItemReplacer:           params.ListItemReplacer,
 		abbrReplacer:               params.AbbrReplacer,
