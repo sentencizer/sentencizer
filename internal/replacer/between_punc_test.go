@@ -70,7 +70,7 @@ func TestBetweenPunctuation_Replace(t *testing.T) {
 			b := BetweenPunctuation{
 				punctuationReplacer: NewPunctuationReplacer(),
 			}
-			if got := b.Replace(tt.args.text); got != tt.want {
+			if got := b.Replace(tt.args.text, 0); got != tt.want {
 				t.Errorf("BetweenPunctuation.Replace() = %q, want %q", got, tt.want)
 			}
 		})

@@ -63,8 +63,8 @@ func (b *betweenPunctuationReplacerLithuanian) subPunctuationInDirectSpeech(text
 	return directSpeechRules.All.Apply(text)
 }
 
-func (b *betweenPunctuationReplacerLithuanian) Replace(text string) string {
-	text = b.betweenPunctuation.Replace(text)
+func (b *betweenPunctuationReplacerLithuanian) Replace(text string, maxQuoteBytes int) string {
+	text = b.betweenPunctuation.Replace(text, maxQuoteBytes)
 	text = b.subPunctuationBetweenLithuanianDoubleQuotes(text)
 	text = b.subPunctuationInDirectSpeech(text)
 	return text

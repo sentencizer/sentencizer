@@ -27,6 +27,16 @@ func Clean() Option {
 	}
 }
 
+// SplitLongQuotes allows sentence breaks inside straight and curly double
+// quotations longer than maxBytes. The limit includes the delimiters and
+// is measured after preprocessing. A nonpositive limit keeps the default
+// behavior of protecting all punctuation inside double quotations.
+func SplitLongQuotes(maxBytes int) Option {
+	return func(params *segmenter.Params) {
+		params.MaxQuoteBytes = maxBytes
+	}
+}
+
 // NewSegmenter is a factory function that creates a new instance of a Segmenter.
 // It takes a language code as input and uses it to configure the Segmenter with
 // language-specific settings.
@@ -37,18 +47,17 @@ func NewSegmenter(langCode string, option ...Option) Segmenter {
 	if betweenPunctuationReplacer == nil {
 		betweenPunctuationReplacer = replacer.NewBetweenPunctuation(punctuationReplacer)
 	}
-	segmenterParams := &segmenter.Params{
-		Config: cfg,
-		Processor: processor.NewProcessor(processor.Params{
-			Lang:                       cfg,
-			ListItemReplacer:           replacer.NewListItemReplacer(),
-			AbbrReplacer:               replacer.NewAbbreviationReplacer(cfg),
-			PunctuationReplacer:        &punctuationReplacer,
-			BetweenPunctuationReplacer: betweenPunctuationReplacer,
-		}),
-	}
+	segmenterParams := &segmenter.Params{Config: cfg}
 	for _, opt := range option {
 		opt(segmenterParams)
 	}
+	segmenterParams.Processor = processor.NewProcessor(processor.Params{
+		MaxQuoteBytes:              segmenterParams.MaxQuoteBytes,
+		Lang:                       cfg,
+		ListItemReplacer:           replacer.NewListItemReplacer(),
+		AbbrReplacer:               replacer.NewAbbreviationReplacer(cfg),
+		PunctuationReplacer:        &punctuationReplacer,
+		BetweenPunctuationReplacer: betweenPunctuationReplacer,
+	})
 	return segmenter.NewSegmenter(segmenterParams)
 }

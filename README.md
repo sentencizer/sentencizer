@@ -57,6 +57,15 @@ func main() {
 }
 ```
 
+### Long quotations
+
+By default, punctuation inside double quotes is protected from sentence splitting.
+Use `sentencizer.NewSegmenter("en", sentencizer.SplitLongQuotes(1024))` to allow
+sentence breaks inside straight or curly double quotations longer than 1,024
+bytes. The length includes the quotation marks and is measured after preprocessing.
+This option does not impose a maximum sentence length. A nonpositive limit
+retains the default behavior.
+
 ## Roadmap
 
 - [x] Add Online Playground.
