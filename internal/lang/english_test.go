@@ -6,6 +6,28 @@ import (
 	"github.com/sentencizer/sentencizer"
 )
 
+func TestEnglishRomanNumeralLists(t *testing.T) {
+	seg := sentencizer.NewSegmenter("en")
+	for _, tt := range []struct {
+		text string
+		want []string
+	}{
+		{"i. First item\nii. Second item\niii. Third item", []string{"i. First item", "ii. Second item", "iii. Third item"}},
+		{"i. Order sushi. ii. Make tea.", []string{"i. Order sushi.", "ii. Make tea."}},
+		{"ix. Ninth item x. Tenth item", []string{"ix. Ninth item", "x. Tenth item"}},
+	} {
+		t.Run(tt.text, func(t *testing.T) {
+			assertSegments(t, seg.Segment(tt.text), tt.want)
+		})
+	}
+}
+
+func TestEnglishApostropheSuffixesNotListMarkers(t *testing.T) {
+	text := "We closed in August. We compared sales with the market's. We didn't."
+	want := []string{"We closed in August.", "We compared sales with the market's.", "We didn't."}
+	assertSegments(t, sentencizer.NewSegmenter("en").Segment(text), want)
+}
+
 func TestEnglishPunctuationRuns(t *testing.T) {
 	plain := sentencizer.NewSegmenter("en")
 	clean := sentencizer.NewSegmenter("en", sentencizer.Clean())

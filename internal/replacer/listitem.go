@@ -48,7 +48,7 @@ type alphabet struct {
 
 func init() {
 	// TODO: Make this configurable (e.g., 一, 二, 三, 四, 五, 六, 七, 八, 九, 十)
-	for i, s := range strings.Split("i ii iii iv v vi vii viii ix x xi xii xiii xiv x xi xii xiii xv xvi xvii xviii xix xx", " ") {
+	for i, s := range strings.Split("i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx", " ") {
 		isRomanNumerals[s] = alphabet{s, i, true}
 	}
 	for i, s := range strings.Split("abcdefghijklmnopqrstuvwxyz", "") {
@@ -230,10 +230,9 @@ func (l ListItemReplacer) extractAlphabeticalListLettersWithPeriods(
 	if !romanNumeral {
 		isAlphabet = isLatinNumerals
 	}
-	pattern := regexp.MustCompile(`([a-z]+\.)|(\A[a-z]+\.)|(\s[a-z]+\.)`)
 	var list []string
-	for _, match := range pattern.FindAllString(text, -1) {
-		trimmedMatch := strings.Trim(match, " .")
+	for _, match := range alphabetListPeriodRegex.FindAllString(text, -1) {
+		trimmedMatch := strings.TrimSuffix(strings.TrimLeft(match, whiteSpace), ".")
 		if isAlphabet[trimmedMatch].alphabet {
 			list = append(list, trimmedMatch)
 		}
@@ -328,7 +327,7 @@ func (l ListItemReplacer) replaceCorrectAlphabetList(text string, val string, pa
 
 var (
 	replaceAlphabetListParensRegex = regexp.MustCompile(`(?i)(\([a-z]+\))|^[a-z]+\)|\A[a-z]+\)|\s[a-z]+\)`)
-	replaceAlphabetListPeriodRegex = regexp.MustCompile(`(?i)([a-z])\.`)
+	alphabetListPeriodRegex        = regexp.MustCompile(`(?:^|\s)[a-z]+\.\B`)
 )
 
 // Input: "a) ffegnog (b) fgegkl c)"
@@ -357,17 +356,12 @@ func (l ListItemReplacer) replaceAlphabetListParens(text string, val string) str
 // Input: 'a. ffegnog b. fgegkl c.'
 // Output: \ra∯ ffegnog \rb∯ fgegkl \rc∯
 func (l ListItemReplacer) replaceAlphabetListPeriod(text string, val string) string {
-	replaceFunc := func(match string) string {
-		if i := strings.Index(match, val); i != -1 && match[i:] == val+"." {
-			s := match[:i] + "\r" + match[i:i+1] + "∯"
-			return s
+	return alphabetListPeriodRegex.ReplaceAllStringFunc(text, func(match string) string {
+		marker := strings.TrimLeft(match, whiteSpace)
+		if marker != val+"." {
+			return match
 		}
-		return match
-	}
-
-	// Use the compiled regex to match and replace in the text
-	return replaceAlphabetListPeriodRegex.ReplaceAllStringFunc(text, func(match string) string {
-		return replaceFunc(match)
+		return strings.TrimSuffix(match, marker) + "\r" + val + "∯"
 	})
 }
 
