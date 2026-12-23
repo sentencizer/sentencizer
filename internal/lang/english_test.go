@@ -22,6 +22,12 @@ func TestEnglishRomanNumeralLists(t *testing.T) {
 	}
 }
 
+func TestEnglishApostropheSuffixesNotListMarkers(t *testing.T) {
+	text := "We closed in August. We compared sales with the market's. We didn't."
+	want := []string{"We closed in August.", "We compared sales with the market's.", "We didn't."}
+	assertSegments(t, sentencizer.NewSegmenter("en").Segment(text), want)
+}
+
 func TestEnglishPunctuationRuns(t *testing.T) {
 	plain := sentencizer.NewSegmenter("en")
 	clean := sentencizer.NewSegmenter("en", sentencizer.Clean())
