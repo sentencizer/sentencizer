@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/sentencizer/sentencizer/internal/processor"
 )
@@ -56,42 +57,62 @@ func (a AbbreviationReplacer) ReplaceMultiPeriodAbbreviations(text string) strin
 
 func (a AbbreviationReplacer) SearchForAbbreviationsInString(text string) string {
 	lowered := strings.ToLower(text)
+	// Ordinary words such as "is" and prefixes such as "p" are very
+	// common. A literal abbreviation can only replace a following period.
+	// Keep the original path for Unicode case folding and custom rules.
+	builtIn := a.cfg.Abbreviation.ReplacePeriodOfAbbrFn == nil
+	ascii := strings.IndexFunc(text, func(r rune) bool { return r >= utf8.RuneSelf }) < 0
 	for _, abbr := range a.cfg.Abbreviation.Abbreviations {
 		stripped := strings.TrimSpace(abbr)
 		if !strings.Contains(lowered, stripped) {
 			continue
 		}
 
+		escaped := regexp.QuoteMeta(stripped)
+		// The replacement routines also trim leading spaces, even on a miss.
+		if builtIn && ascii && escaped == stripped && !strings.HasPrefix(text, " ") &&
+			!strings.Contains(lowered, stripped+".") {
+			continue
+		}
 		re := regexp.MustCompile(fmt.Sprintf(`(?i)(^|\s|\r|\n)%s`, stripped))
 		matches := re.FindAllString(text, -1)
 		if len(matches) == 0 {
 			continue
 		}
 
-		escaped := regexp.QuoteMeta(stripped)
 		reNextWord := regexp.MustCompile(fmt.Sprintf(`(?i)%s[ ](.{1})`, escaped))
 		nextWordMatches := reNextWord.FindAllStringSubmatch(text, -1)
+		// Each replacement scans the entire line. Once it makes no change,
+		// another identical scan is redundant until a different rule edits
+		// the line. An uppercase next word skips only that occurrence.
+		unchanged := make(map[string]bool)
 		for i, match := range matches {
-			text = a.ScanForReplacements(text, match, i, nextWordMatches)
-		}
-	}
-	return text
-}
-
-func (a AbbreviationReplacer) ScanForReplacements(text, am string, i int, nextWordMatches [][]string) string {
-	var char string
-	if len(nextWordMatches) > i && len(nextWordMatches[i]) > 1 {
-		char = nextWordMatches[i][1]
-	}
-	upper := char != "" && strings.ToUpper(char) == char
-	loweredMatch := strings.ToLower(strings.TrimSpace(am))
-	if !upper || a.cfg.Abbreviation.IsPrePositive(loweredMatch) {
-		if a.cfg.Abbreviation.IsPrePositive(loweredMatch) {
-			text = a.ReplacePrePositiveAbbr(text, am)
-		} else if a.cfg.Abbreviation.IsNumber(loweredMatch) {
-			text = a.ReplacePreNumberAbbr(text, am)
-		} else {
-			text = a.ReplacePeriodOfAbbr(text, am)
+			if unchanged[match] {
+				continue
+			}
+			lower := strings.ToLower(strings.TrimSpace(match))
+			prePositive := a.cfg.Abbreviation.IsPrePositive(lower)
+			if !prePositive && i < len(nextWordMatches) {
+				char := nextWordMatches[i][1]
+				if strings.ToUpper(char) == char {
+					continue
+				}
+			}
+			var next string
+			switch {
+			case prePositive:
+				next = a.ReplacePrePositiveAbbr(text, match)
+			case a.cfg.Abbreviation.IsNumber(lower):
+				next = a.ReplacePreNumberAbbr(text, match)
+			default:
+				next = a.ReplacePeriodOfAbbr(text, match)
+			}
+			if next != text {
+				text = next
+				unchanged = make(map[string]bool)
+			} else if builtIn {
+				unchanged[match] = true
+			}
 		}
 	}
 	return text
