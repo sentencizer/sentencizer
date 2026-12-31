@@ -39,6 +39,7 @@ func TestEnglishShillings(t *testing.T) {
 			[]string{"Mrs. Jones paid £2 10 s.  for tea.", "It was costly."},
 		},
 		{"They paid 5 s. each.", []string{"They paid 5 s. each."}},
+		{"They paid £2 10s. for tea.", []string{"They paid £2 10s. for tea."}},
 		{"It cost 5 s. They paid.", []string{"It cost 5 s.", "They paid."}},
 		{"It cost 5 s.\nnext item", []string{"It cost 5 s.", "next item"}},
 		{"The letter s. next line.", []string{"The letter s.", "next line."}},
