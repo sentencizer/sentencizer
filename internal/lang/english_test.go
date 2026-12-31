@@ -28,6 +28,27 @@ func TestEnglishApostropheSuffixesNotListMarkers(t *testing.T) {
 	assertSegments(t, sentencizer.NewSegmenter("en").Segment(text), want)
 }
 
+func TestEnglishShillings(t *testing.T) {
+	seg := sentencizer.NewSegmenter("en")
+	for _, tt := range []struct {
+		text string
+		want []string
+	}{
+		{
+			"Mrs. Jones paid £2 10 s.  for tea. It was costly.",
+			[]string{"Mrs. Jones paid £2 10 s.  for tea.", "It was costly."},
+		},
+		{"They paid 5 s. each.", []string{"They paid 5 s. each."}},
+		{"It cost 5 s. They paid.", []string{"It cost 5 s.", "They paid."}},
+		{"It cost 5 s.\nnext item", []string{"It cost 5 s.", "next item"}},
+		{"The letter s. next line.", []string{"The letter s.", "next line."}},
+	} {
+		t.Run(tt.text, func(t *testing.T) {
+			assertSegments(t, seg.Segment(tt.text), tt.want)
+		})
+	}
+}
+
 func TestEnglishPunctuationRuns(t *testing.T) {
 	plain := sentencizer.NewSegmenter("en")
 	clean := sentencizer.NewSegmenter("en", sentencizer.Clean())

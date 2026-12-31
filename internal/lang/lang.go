@@ -7,7 +7,7 @@ import (
 )
 
 var langMap = map[string]*processor.Config{
-	"en": processor.Standard(),
+	"en": newEnglish(),
 	"zh": newChinese(),
 	"ja": newJapanese(),
 	"ru": newRussian(),
