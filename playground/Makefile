@@ -4,7 +4,7 @@ WASM_EXEC_TINY := $(shell tinygo env TINYGOROOT)/targets/wasm_exec.js
 
 build:
 	cp "$(WASM_EXEC_TINY)" .
-	GOOS=darwin tinygo build -o main.wasm
+	GOOS=js GOARCH=wasm tinygo build -o main.wasm
 	mv main.wasm ./assets/main.wasm
 	mv wasm_exec.js ./assets/wasm_exec.js
 
